@@ -5,6 +5,7 @@ import {
   GetTrafficCamsResponse,
   GetMrtStatusResponse,
   GetNewsResponse,
+  GetForexResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -240,6 +241,65 @@ router.get("/news", async (_req, res) => {
   } catch (err) {
     console.error("News fetch error:", err);
     res.json(GetNewsResponse.parse({ articles: [], error: "Unable to fetch news" }));
+  }
+});
+
+// ─── FOREX ──────────────────────────────────────────────────────────────────
+const FOREX_PAIRS = [
+  { code: "CNY", name: "Chinese Renminbi", flag: "🇨🇳" },
+  { code: "MYR", name: "Malaysian Ringgit", flag: "🇲🇾" },
+  { code: "THB", name: "Thai Baht",         flag: "🇹🇭" },
+  { code: "JPY", name: "Japanese Yen",      flag: "🇯🇵" },
+  { code: "HKD", name: "Hong Kong Dollar",  flag: "🇭🇰" },
+];
+
+router.get("/forex", async (_req, res) => {
+  try {
+    const symbols = FOREX_PAIRS.map((p) => p.code).join(",");
+    const [todayRes, yesterdayRes] = await Promise.all([
+      fetch(`https://api.frankfurter.app/latest?from=SGD&to=${symbols}`, { signal: AbortSignal.timeout(8000) }),
+      fetch(`https://api.frankfurter.app/latest?from=SGD&to=${symbols}`, { signal: AbortSignal.timeout(8000) }),
+    ]);
+
+    const today = await todayRes.json() as any;
+    // Fetch yesterday's rates for change calculation
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    // Skip weekends — go back to Friday if needed
+    if (date.getDay() === 0) date.setDate(date.getDate() - 2);
+    if (date.getDay() === 6) date.setDate(date.getDate() - 1);
+    const prevDateStr = date.toISOString().split("T")[0];
+
+    let prevRates: Record<string, number> = {};
+    try {
+      const prevRes = await fetch(
+        `https://api.frankfurter.app/${prevDateStr}?from=SGD&to=${symbols}`,
+        { signal: AbortSignal.timeout(6000) }
+      );
+      const prev = await prevRes.json() as any;
+      prevRates = prev?.rates ?? {};
+    } catch {
+      prevRates = {};
+    }
+
+    const todayRates: Record<string, number> = today?.rates ?? {};
+    const rates = FOREX_PAIRS.map((pair) => {
+      const rate = todayRates[pair.code] ?? 0;
+      const prev = prevRates[pair.code] ?? rate;
+      const change = parseFloat((rate - prev).toFixed(6));
+      const changePct = prev > 0 ? parseFloat(((change / prev) * 100).toFixed(3)) : 0;
+      return { ...pair, rate, change, changePct };
+    });
+
+    const data = GetForexResponse.parse({
+      base: "SGD",
+      updatedAt: today?.date ?? new Date().toISOString(),
+      rates,
+    });
+    res.json(data);
+  } catch (err) {
+    console.error("Forex fetch error:", err);
+    res.json(GetForexResponse.parse({ base: "SGD", rates: [], error: "Unable to fetch forex data" }));
   }
 });
 

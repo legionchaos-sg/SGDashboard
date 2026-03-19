@@ -87,6 +87,25 @@ export const GetNewsResponse = zod.object({
 });
 
 /**
+ * @summary Get SGD forex rates
+ */
+export const GetForexResponse = zod.object({
+  base: zod.string(),
+  updatedAt: zod.string().optional(),
+  rates: zod.array(
+    zod.object({
+      code: zod.string(),
+      name: zod.string(),
+      flag: zod.string(),
+      rate: zod.number(),
+      change: zod.number().optional(),
+      changePct: zod.number().optional(),
+    }),
+  ),
+  error: zod.string().optional(),
+});
+
+/**
  * @summary Get global headlines from Bloomberg, BBC, and more
  */
 export const GetGlobalNewsResponse = zod.object({

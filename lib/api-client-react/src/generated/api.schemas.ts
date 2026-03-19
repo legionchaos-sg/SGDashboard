@@ -77,3 +77,19 @@ export interface NewsResponse {
   articles: NewsArticle[];
   error?: string;
 }
+
+export interface ForexRate {
+  code: string;
+  name: string;
+  flag: string;
+  rate: number;
+  change?: number;
+  changePct?: number;
+}
+
+export interface ForexResponse {
+  base: string;
+  updatedAt?: string;
+  rates: ForexRate[];
+  error?: string;
+}

@@ -14,6 +14,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ForexResponse,
   HealthStatus,
   MrtStatusResponse,
   NewsResponse,
@@ -387,6 +388,73 @@ export function useGetNews<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetNewsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get SGD forex rates
+ */
+export const getGetForexUrl = () => {
+  return `/api/singapore/forex`;
+};
+
+export const getForex = async (
+  options?: RequestInit,
+): Promise<ForexResponse> => {
+  return customFetch<ForexResponse>(getGetForexUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetForexQueryKey = () => {
+  return [`/api/singapore/forex`] as const;
+};
+
+export const getGetForexQueryOptions = <
+  TData = Awaited<ReturnType<typeof getForex>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getForex>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetForexQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getForex>>> = ({
+    signal,
+  }) => getForex({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getForex>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetForexQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getForex>>
+>;
+export type GetForexQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get SGD forex rates
+ */
+
+export function useGetForex<
+  TData = Awaited<ReturnType<typeof getForex>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getForex>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetForexQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

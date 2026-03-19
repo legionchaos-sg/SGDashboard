@@ -72,6 +72,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NewsResponse"
+  /singapore/forex:
+    get:
+      operationId: getForex
+      tags: [singapore]
+      summary: Get SGD forex rates
+      responses:
+        "200":
+          description: SGD exchange rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForexResponse"
   /singapore/global-news:
     get:
       operationId: getGlobalNews
@@ -201,3 +213,33 @@ components:
         source:
           type: string
       required: [title, link, source]
+    ForexResponse:
+      type: object
+      properties:
+        base:
+          type: string
+        updatedAt:
+          type: string
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForexRate"
+        error:
+          type: string
+      required: [base, rates]
+    ForexRate:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        flag:
+          type: string
+        rate:
+          type: number
+        change:
+          type: number
+        changePct:
+          type: number
+      required: [code, name, flag, rate]
