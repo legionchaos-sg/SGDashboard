@@ -16,7 +16,7 @@ export function NewsPanel() {
           <div className="p-2 bg-purple-500/10 rounded-lg text-purple-600">
             <Newspaper className="w-5 h-5" />
           </div>
-          <CardTitle>Latest Headlines</CardTitle>
+          <CardTitle>Singapore Headlines</CardTitle>
         </div>
         <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} className="h-8 w-8">
           <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />

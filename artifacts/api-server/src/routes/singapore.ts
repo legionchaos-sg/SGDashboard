@@ -199,6 +199,7 @@ router.get("/mrt-status", async (_req, res) => {
 const RSS_FEEDS = [
   { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", source: "CNA Singapore" },
   { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", source: "CNA Business" },
+  { url: "https://sg.news.yahoo.com/rss/", source: "Yahoo SG" },
 ];
 
 const GLOBAL_RSS_FEEDS = [
