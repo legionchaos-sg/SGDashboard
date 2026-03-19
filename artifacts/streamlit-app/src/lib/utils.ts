@@ -5,15 +5,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatNumber(num: number): string {
-  if (num === null || num === undefined) return "-";
-  if (Math.abs(num) >= 1000000) {
-    return (num / 1000000).toFixed(2) + "M";
+export function formatTime(dateString?: string) {
+  if (!dateString) return "";
+  try {
+    const d = new Date(dateString);
+    return new Intl.DateTimeFormat('en-SG', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    }).format(d);
+  } catch {
+    return dateString;
   }
-  if (Math.abs(num) >= 1000) {
-    return (num / 1000).toFixed(2) + "k";
-  }
-  
-  // Format to 2 decimal places if it's a float, otherwise show whole number
-  return Number.isInteger(num) ? num.toString() : num.toFixed(2);
 }

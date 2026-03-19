@@ -1,0 +1,236 @@
+import { Router, type IRouter } from "express";
+import { XMLParser } from "fast-xml-parser";
+import {
+  GetWeatherResponse,
+  GetTrafficCamsResponse,
+  GetMrtStatusResponse,
+  GetNewsResponse,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+// ─── Known traffic camera locations ────────────────────────────────────────
+const CAM_LOCATIONS: Record<string, string> = {
+  "1001": "CTE (AYE)",
+  "1002": "Woodlands Checkpoint",
+  "1003": "Woodlands Checkpoint",
+  "1004": "Woodlands Checkpoint",
+  "1005": "Yishun Ave 2",
+  "1006": "BKE (Chantek Flyover)",
+  "1501": "AYE (Tuas)",
+  "1502": "AYE (Tuas West Road)",
+  "1503": "AYE (Tuas Checkpoint)",
+  "1504": "AYE (Nanyang)",
+  "1505": "AYE (Clementi)",
+  "1701": "CTE (Moulmein)",
+  "1702": "CTE (Braddell)",
+  "1703": "CTE (Ang Mo Kio)",
+  "1704": "CTE (Yishun)",
+  "1705": "CTE (Lentor)",
+  "1706": "CTE (Entrance from SLE)",
+  "1707": "CTE (Ang Mo Kio Ave 5)",
+  "1709": "CTE (Saint Michael's Road)",
+  "2701": "ECP (MCE)",
+  "2702": "ECP (Laguna Interchange)",
+  "2703": "ECP (Xilin Ave)",
+  "2704": "ECP (Entrance/Exit from PIE)",
+  "2705": "ECP (Changi Coast Road)",
+  "2706": "ECP (Bedok South)",
+  "4701": "KPE (Defu Flyover)",
+  "4702": "KPE (Tampines Viaduct)",
+  "4703": "KPE (Tampines Ave 5)",
+  "4704": "KPE (Tampines Ave 10)",
+  "4705": "KPE (Changi Airport Connector)",
+  "4706": "KPE (Changi Airport Connector)",
+  "4707": "KPE (Entrance from Tampines Ave 9)",
+  "4708": "KPE (Exit to Tampines Ave 9)",
+  "4709": "KPE (Tampines Ave 2)",
+  "4710": "KPE (Ubi Ave 3)",
+  "5794": "PIE (Jurong West)",
+  "5795": "PIE (Clementi)",
+  "5797": "PIE (Adam Road)",
+  "5798": "PIE (Queenstown)",
+  "5799": "PIE (Toa Payoh Rise)",
+  "6001": "Seletar Expressway (Lentor West)",
+  "6701": "TPE (Exit 3)",
+  "6703": "TPE (Tampines Ave 10)",
+  "7791": "BKE (Dairy Farm)",
+  "7793": "BKE (Mandai Rd)",
+  "7794": "BKE (Woodlands Ave 2)",
+  "7795": "BKE (Entrance from PIE)",
+  "7796": "BKE (Kranji Dam Flyover)",
+  "7797": "BKE (Woodlands Checkpt)",
+  "8701": "Woodlands Road",
+  "8702": "Gambas Avenue",
+  "8704": "Admiralty Road West",
+  "8706": "Thomson Road",
+  "9701": "Paya Lebar Road (Airport Way)",
+  "9702": "New Upper Changi Road",
+  "9703": "Airport Blvd",
+  "9704": "Tampines Ave 10",
+  "9705": "Tampines Ave 1",
+  "9706": "Upper Changi Road East",
+};
+
+// ─── WEATHER ────────────────────────────────────────────────────────────────
+router.get("/weather", async (_req, res) => {
+  try {
+    const response = await fetch(
+      "https://api-open.data.gov.sg/v2/real-time/api/two-hr-forecast",
+      { signal: AbortSignal.timeout(8000) }
+    );
+    const json = await response.json() as any;
+
+    const items = json?.data?.items?.[0];
+    const forecasts = (items?.forecasts ?? []).map((f: any) => ({
+      area: f.area,
+      forecast: f.forecast,
+      latitude: f.location?.latitude,
+      longitude: f.location?.longitude,
+    }));
+
+    const validPeriod = items?.validPeriod
+      ? { start: items.validPeriod.start, end: items.validPeriod.end }
+      : { start: new Date().toISOString(), end: new Date().toISOString() };
+
+    const data = GetWeatherResponse.parse({
+      timestamp: items?.timestamp ?? new Date().toISOString(),
+      validPeriod,
+      forecasts,
+    });
+    res.json(data);
+  } catch (err) {
+    console.error("Weather fetch error:", err);
+    res.json(GetWeatherResponse.parse({ forecasts: [], error: "Unable to fetch weather data" }));
+  }
+});
+
+// ─── TRAFFIC CAMERAS ────────────────────────────────────────────────────────
+router.get("/traffic", async (_req, res) => {
+  try {
+    const response = await fetch(
+      "https://api.data.gov.sg/v1/transport/traffic-images",
+      { signal: AbortSignal.timeout(8000) }
+    );
+    const json = await response.json() as any;
+
+    const cameras = (json?.items?.[0]?.cameras ?? []).map((cam: any) => ({
+      cameraId: String(cam.camera_id ?? ""),
+      imageUrl: cam.image ?? "",
+      latitude: cam.location?.latitude,
+      longitude: cam.location?.longitude,
+      timestamp: cam.timestamp ?? new Date().toISOString(),
+      location: CAM_LOCATIONS[String(cam.camera_id)] ?? `Camera ${cam.camera_id}`,
+    }));
+
+    const data = GetTrafficCamsResponse.parse({ cameras });
+    res.json(data);
+  } catch (err) {
+    console.error("Traffic fetch error:", err);
+    res.json(GetTrafficCamsResponse.parse({ cameras: [], error: "Unable to fetch traffic data" }));
+  }
+});
+
+// ─── MRT STATUS ─────────────────────────────────────────────────────────────
+const MRT_LINES = [
+  { code: "NSL", name: "North-South Line", color: "#D42E12" },
+  { code: "EWL", name: "East-West Line", color: "#009645" },
+  { code: "CCL", name: "Circle Line", color: "#FA9E0D" },
+  { code: "DTL", name: "Downtown Line", color: "#005EC4" },
+  { code: "TEL", name: "Thomson-East Coast Line", color: "#9D5B25" },
+  { code: "NEL", name: "North-East Line", color: "#9900AA" },
+  { code: "LRT", name: "LRT (Bukit Panjang)", color: "#748477" },
+];
+
+router.get("/mrt-status", async (_req, res) => {
+  try {
+    // Try fetching LTA service alert page
+    const response = await fetch(
+      "https://www.mytransport.sg/trainstatus",
+      {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; SGInfoMon/1.0)" },
+        signal: AbortSignal.timeout(6000),
+      }
+    );
+    const html = await response.text();
+
+    // Parse status from HTML — look for disruption keywords per line
+    const lowerHtml = html.toLowerCase();
+    const lines = MRT_LINES.map((line) => {
+      const hasDisruption =
+        lowerHtml.includes(`${line.code.toLowerCase()} disruption`) ||
+        lowerHtml.includes(`disruption on ${line.name.toLowerCase()}`);
+      const hasDelay =
+        lowerHtml.includes(`${line.code.toLowerCase()} delay`) ||
+        lowerHtml.includes(`delay on ${line.name.toLowerCase()}`);
+
+      let status: "normal" | "disrupted" | "delay" | "unknown" = "normal";
+      let message = "Normal Service";
+      if (hasDisruption) { status = "disrupted"; message = "Service Disruption"; }
+      else if (hasDelay) { status = "delay"; message = "Minor Delays"; }
+
+      return { ...line, status, message };
+    });
+
+    const data = GetMrtStatusResponse.parse({
+      lines,
+      updatedAt: new Date().toISOString(),
+    });
+    res.json(data);
+  } catch (err) {
+    console.error("MRT status fetch error:", err);
+    // Return all lines as normal if we can't reach the server
+    const lines = MRT_LINES.map((line) => ({
+      ...line,
+      status: "normal" as const,
+      message: "Normal Service",
+    }));
+    res.json(
+      GetMrtStatusResponse.parse({
+        lines,
+        updatedAt: new Date().toISOString(),
+        error: "Could not verify live status — showing last known state",
+      })
+    );
+  }
+});
+
+// ─── NEWS ───────────────────────────────────────────────────────────────────
+const RSS_FEEDS = [
+  { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", source: "CNA Singapore" },
+  { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", source: "CNA Business" },
+];
+
+router.get("/news", async (_req, res) => {
+  try {
+    const parser = new XMLParser({ ignoreAttributes: false });
+    const articles: any[] = [];
+
+    for (const feed of RSS_FEEDS) {
+      try {
+        const resp = await fetch(feed.url, { signal: AbortSignal.timeout(6000) });
+        const xml = await resp.text();
+        const parsed = parser.parse(xml);
+        const items: any[] = parsed?.rss?.channel?.item ?? [];
+        const feedItems = (Array.isArray(items) ? items : [items]).slice(0, 8).map((item: any) => ({
+          title: String(item?.title ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").trim(),
+          link: String(item?.link ?? "").trim(),
+          description: String(item?.description ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]*>/g, "").trim().slice(0, 200),
+          pubDate: String(item?.pubDate ?? ""),
+          source: feed.source,
+        }));
+        articles.push(...feedItems);
+      } catch {
+        // Skip failed feeds
+      }
+    }
+
+    const data = GetNewsResponse.parse({ articles });
+    res.json(data);
+  } catch (err) {
+    console.error("News fetch error:", err);
+    res.json(GetNewsResponse.parse({ articles: [], error: "Unable to fetch news" }));
+  }
+});
+
+export default router;

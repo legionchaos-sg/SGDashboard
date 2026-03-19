@@ -2,24 +2,21 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: Streamlit-like interactive data app API
+  description: SGInfoMon - Singapore Information Monitor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
-  - name: data
-    description: Data exploration endpoints
-  - name: charts
-    description: Chart data endpoints
+  - name: singapore
+    description: Singapore real-time data
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -27,179 +24,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
-  /data/datasets:
+  /singapore/weather:
     get:
-      operationId: listDatasets
-      tags: [data]
-      summary: List available datasets
+      operationId: getWeather
+      tags: [singapore]
+      summary: Get 2-hour weather forecast
       responses:
         "200":
-          description: List of datasets
+          description: Weather forecast data
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatasetList"
-  /data/datasets/{name}:
+                $ref: "#/components/schemas/WeatherResponse"
+  /singapore/traffic:
     get:
-      operationId: getDataset
-      tags: [data]
-      summary: Get dataset rows
-      parameters:
-        - name: name
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-            default: 20
-        - name: filterColumn
-          in: query
-          schema:
-            type: string
-        - name: filterValue
-          in: query
-          schema:
-            type: string
-        - name: sortColumn
-          in: query
-          schema:
-            type: string
-        - name: sortDir
-          in: query
-          schema:
-            type: string
-            enum: [asc, desc]
-            default: asc
+      operationId: getTrafficCams
+      tags: [singapore]
+      summary: Get live traffic camera images
       responses:
         "200":
-          description: Dataset rows and metadata
+          description: Traffic camera list
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatasetResponse"
-  /data/datasets/{name}/stats:
+                $ref: "#/components/schemas/TrafficResponse"
+  /singapore/mrt-status:
     get:
-      operationId: getDatasetStats
-      tags: [data]
-      summary: Get statistics for a dataset column
-      parameters:
-        - name: name
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: column
-          in: query
-          schema:
-            type: string
+      operationId: getMrtStatus
+      tags: [singapore]
+      summary: Get MRT line status
       responses:
         "200":
-          description: Column statistics
+          description: MRT status per line
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatasetStats"
-  /charts/bar:
+                $ref: "#/components/schemas/MrtStatusResponse"
+  /singapore/news:
     get:
-      operationId: getBarChartData
-      tags: [charts]
-      summary: Get bar chart data
-      parameters:
-        - name: dataset
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: xColumn
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: yColumn
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            default: 20
+      operationId: getNews
+      tags: [singapore]
+      summary: Get latest Singapore news headlines
       responses:
         "200":
-          description: Bar chart data
+          description: News headlines
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ChartData"
-  /charts/line:
-    get:
-      operationId: getLineChartData
-      tags: [charts]
-      summary: Get line chart data
-      parameters:
-        - name: dataset
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: xColumn
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: yColumn
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Line chart data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ChartData"
-  /charts/scatter:
-    get:
-      operationId: getScatterChartData
-      tags: [charts]
-      summary: Get scatter chart data
-      parameters:
-        - name: dataset
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: xColumn
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: yColumn
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: colorColumn
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Scatter chart data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ScatterChartData"
+                $ref: "#/components/schemas/NewsResponse"
 components:
   schemas:
     HealthStatus:
@@ -207,144 +79,113 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
-    DatasetList:
+      required: [status]
+    WeatherResponse:
       type: object
       properties:
-        datasets:
+        timestamp:
+          type: string
+        validPeriod:
+          type: object
+          properties:
+            start:
+              type: string
+            end:
+              type: string
+          required: [start, end]
+        forecasts:
           type: array
           items:
-            $ref: "#/components/schemas/DatasetMeta"
-      required:
-        - datasets
-    DatasetMeta:
+            $ref: "#/components/schemas/AreaForecast"
+        error:
+          type: string
+      required: [forecasts]
+    AreaForecast:
       type: object
       properties:
+        area:
+          type: string
+        forecast:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required: [area, forecast]
+    TrafficResponse:
+      type: object
+      properties:
+        cameras:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrafficCamera"
+        error:
+          type: string
+      required: [cameras]
+    TrafficCamera:
+      type: object
+      properties:
+        cameraId:
+          type: string
+        imageUrl:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timestamp:
+          type: string
+        location:
+          type: string
+      required: [cameraId, imageUrl]
+    MrtStatusResponse:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/MrtLine"
+        updatedAt:
+          type: string
+        error:
+          type: string
+      required: [lines]
+    MrtLine:
+      type: object
+      properties:
+        code:
+          type: string
         name:
           type: string
-        label:
+        status:
           type: string
-        rowCount:
-          type: integer
-        columns:
-          type: array
-          items:
-            $ref: "#/components/schemas/ColumnMeta"
-      required:
-        - name
-        - label
-        - rowCount
-        - columns
-    ColumnMeta:
+          enum: [normal, disrupted, delay, unknown]
+        message:
+          type: string
+        color:
+          type: string
+      required: [code, name, status, color]
+    NewsResponse:
       type: object
       properties:
-        name:
-          type: string
-        type:
-          type: string
-          enum: [string, number, boolean, date]
-      required:
-        - name
-        - type
-    DatasetResponse:
-      type: object
-      properties:
-        rows:
+        articles:
           type: array
           items:
-            type: object
-            additionalProperties: true
-        total:
-          type: integer
-        page:
-          type: integer
-        pageSize:
-          type: integer
-        columns:
-          type: array
-          items:
-            $ref: "#/components/schemas/ColumnMeta"
-      required:
-        - rows
-        - total
-        - page
-        - pageSize
-        - columns
-    DatasetStats:
+            $ref: "#/components/schemas/NewsArticle"
+        error:
+          type: string
+      required: [articles]
+    NewsArticle:
       type: object
       properties:
-        column:
+        title:
           type: string
-        type:
+        link:
           type: string
-        count:
-          type: integer
-        nullCount:
-          type: integer
-        uniqueCount:
-          type: integer
-        min:
-          type: number
-        max:
-          type: number
-        mean:
-          type: number
-        median:
-          type: number
-        stdDev:
-          type: number
-        topValues:
-          type: array
-          items:
-            $ref: "#/components/schemas/ValueCount"
-      required:
-        - column
-        - type
-        - count
-        - nullCount
-        - uniqueCount
-    ValueCount:
-      type: object
-      properties:
-        value:
+        description:
           type: string
-        count:
-          type: integer
-      required:
-        - value
-        - count
-    ChartData:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        xKey:
+        pubDate:
           type: string
-        yKey:
+        source:
           type: string
-      required:
-        - data
-        - xKey
-        - yKey
-    ScatterChartData:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        xKey:
-          type: string
-        yKey:
-          type: string
-        colorKey:
-          type: string
-      required:
-        - data
-        - xKey
-        - yKey
+      required: [title, link, source]
