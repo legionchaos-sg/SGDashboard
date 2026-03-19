@@ -114,10 +114,12 @@ export default function Dashboard() {
           <motion.div variants={item} className="lg:col-span-2">
             <GlobalNewsPanel />
           </motion.div>
+          <motion.div variants={item} className="lg:col-span-2">
+            <NewsPanel />
+          </motion.div>
           <motion.div variants={item}><MrtPanel /></motion.div>
           <motion.div variants={item}><WeatherPanel /></motion.div>
           <motion.div variants={item}><TrafficPanel /></motion.div>
-          <motion.div variants={item}><NewsPanel /></motion.div>
         </motion.div>
       </main>
     </div>
