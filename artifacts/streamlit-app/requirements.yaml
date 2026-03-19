@@ -1,0 +1,15 @@
+packages:
+  "recharts": "Powerful, responsive charting library for data visualization"
+  "framer-motion": "For beautiful layout animations and smooth tab transitions"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to resolve Tailwind CSS class conflicts"
+  "date-fns": "For formatting dates in the data table and charts"
+
+images:
+  - path: "artifacts/streamlit-app/public/images/dashboard-empty.png"
+    description: "A beautiful, abstract minimalist 3d illustration of data floating in a clean bright space, soft lighting, professional, blue and indigo tones, suitable for an empty state in a data application"
+    aspect_ratio: "16:9"
+
+notes:
+  - Using generated Orval hooks from @workspace/api-client-react for all data fetching.
+  - The app uses a global state pattern lifted to the Dashboard component to synchronize the Sidebar controls with the main content views.
