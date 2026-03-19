@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function WeatherPanel() {
   const { data, isLoading, isError, refetch, isFetching } = useGetWeather({
-    query: { refetchInterval: 300000 } // Poll every 5m
+    query: { refetchInterval: 180000 } // Poll every 3m
   });
 
   const getWeatherIcon = (forecast: string) => {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function MrtPanel() {
   const { data, isLoading, isError, refetch, isFetching } = useGetMrtStatus({
-    query: { refetchInterval: 60000 } // Poll every 60s
+    query: { refetchInterval: 180000 } // Poll every 3m
   });
 
   const getStatusIcon = (status: string) => {

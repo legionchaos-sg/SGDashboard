@@ -7,7 +7,7 @@ import { formatTime } from "@/lib/utils";
 
 export function TrafficPanel() {
   const { data, isLoading, isError, refetch, isFetching } = useGetTrafficCams({
-    query: { refetchInterval: 60000 } // Poll every 60s
+    query: { refetchInterval: 180000 } // Poll every 3m
   });
 
   // Take a curated subset or first few cameras to avoid overwhelming the UI

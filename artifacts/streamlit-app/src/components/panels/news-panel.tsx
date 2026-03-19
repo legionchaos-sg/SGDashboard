@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export function NewsPanel() {
   const { data, isLoading, isError, refetch, isFetching } = useGetNews({
-    query: { refetchInterval: 300000 } // Poll every 5m
+    query: { refetchInterval: 180000 } // Poll every 3m
   });
 
   return (
