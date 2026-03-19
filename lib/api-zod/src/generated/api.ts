@@ -85,3 +85,19 @@ export const GetNewsResponse = zod.object({
   ),
   error: zod.string().optional(),
 });
+
+/**
+ * @summary Get global headlines from Bloomberg, BBC, and more
+ */
+export const GetGlobalNewsResponse = zod.object({
+  articles: zod.array(
+    zod.object({
+      title: zod.string(),
+      link: zod.string(),
+      description: zod.string().optional(),
+      pubDate: zod.string().optional(),
+      source: zod.string(),
+    }),
+  ),
+  error: zod.string().optional(),
+});

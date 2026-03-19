@@ -8,6 +8,7 @@ import { MrtPanel } from "@/components/panels/mrt-panel";
 import { WeatherPanel } from "@/components/panels/weather-panel";
 import { TrafficPanel } from "@/components/panels/traffic-panel";
 import { NewsPanel } from "@/components/panels/news-panel";
+import { GlobalNewsPanel } from "@/components/panels/global-news-panel";
 
 const REFRESH_INTERVAL = 180; // seconds
 
@@ -148,6 +149,9 @@ export default function Dashboard() {
           <motion.div variants={item}><WeatherPanel /></motion.div>
           <motion.div variants={item}><TrafficPanel /></motion.div>
           <motion.div variants={item}><NewsPanel /></motion.div>
+          <motion.div variants={item} className="lg:col-span-2">
+            <GlobalNewsPanel />
+          </motion.div>
         </motion.div>
       </main>
     </div>

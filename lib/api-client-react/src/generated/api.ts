@@ -394,3 +394,78 @@ export function useGetNews<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get global headlines from Bloomberg, BBC, and more
+ */
+export const getGetGlobalNewsUrl = () => {
+  return `/api/singapore/global-news`;
+};
+
+export const getGlobalNews = async (
+  options?: RequestInit,
+): Promise<NewsResponse> => {
+  return customFetch<NewsResponse>(getGetGlobalNewsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGlobalNewsQueryKey = () => {
+  return [`/api/singapore/global-news`] as const;
+};
+
+export const getGetGlobalNewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGlobalNews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGlobalNews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGlobalNewsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGlobalNews>>> = ({
+    signal,
+  }) => getGlobalNews({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGlobalNews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGlobalNewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGlobalNews>>
+>;
+export type GetGlobalNewsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get global headlines from Bloomberg, BBC, and more
+ */
+
+export function useGetGlobalNews<
+  TData = Awaited<ReturnType<typeof getGlobalNews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGlobalNews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGlobalNewsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

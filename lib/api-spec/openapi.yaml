@@ -72,6 +72,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NewsResponse"
+  /singapore/global-news:
+    get:
+      operationId: getGlobalNews
+      tags: [singapore]
+      summary: Get global headlines from Bloomberg, BBC, and more
+      responses:
+        "200":
+          description: Global news headlines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsResponse"
 components:
   schemas:
     HealthStatus:

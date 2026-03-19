@@ -201,6 +201,15 @@ const RSS_FEEDS = [
   { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", source: "CNA Business" },
 ];
 
+const GLOBAL_RSS_FEEDS = [
+  { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },
+  { url: "https://feeds.bbci.co.uk/news/business/rss.xml", source: "BBC Business" },
+  { url: "https://feeds.bloomberg.com/markets/news.rss", source: "Bloomberg Markets" },
+  { url: "https://feeds.bloomberg.com/technology/news.rss", source: "Bloomberg Tech" },
+  { url: "https://www.aljazeera.com/xml/rss/all.xml", source: "Al Jazeera" },
+  { url: "https://feeds.skynews.com/feeds/rss/world.xml", source: "Sky News" },
+];
+
 router.get("/news", async (_req, res) => {
   try {
     const parser = new XMLParser({ ignoreAttributes: false });
@@ -230,6 +239,64 @@ router.get("/news", async (_req, res) => {
   } catch (err) {
     console.error("News fetch error:", err);
     res.json(GetNewsResponse.parse({ articles: [], error: "Unable to fetch news" }));
+  }
+});
+
+// ─── GLOBAL NEWS ────────────────────────────────────────────────────────────
+async function fetchRssFeed(
+  parser: XMLParser,
+  feed: { url: string; source: string },
+  limit = 6
+): Promise<any[]> {
+  try {
+    const resp = await fetch(feed.url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; SGInfoMon/1.0)" },
+      signal: AbortSignal.timeout(6000),
+    });
+    const xml = await resp.text();
+    const parsed = parser.parse(xml);
+    const items: any[] = parsed?.rss?.channel?.item ?? parsed?.feed?.entry ?? [];
+    return (Array.isArray(items) ? items : [items]).slice(0, limit).map((item: any) => ({
+      title: String(item?.title ?? "")
+        .replace(/<!\[CDATA\[|\]\]>/g, "")
+        .replace(/<[^>]*>/g, "")
+        .trim(),
+      link: String(item?.link?.["#text"] ?? item?.link ?? item?.guid ?? "").trim(),
+      description: String(item?.description ?? item?.summary ?? item?.["media:description"] ?? "")
+        .replace(/<!\[CDATA\[|\]\]>/g, "")
+        .replace(/<[^>]*>/g, "")
+        .trim()
+        .slice(0, 200),
+      pubDate: String(item?.pubDate ?? item?.published ?? item?.updated ?? ""),
+      source: feed.source,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+router.get("/global-news", async (_req, res) => {
+  try {
+    const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
+    const results = await Promise.allSettled(
+      GLOBAL_RSS_FEEDS.map((feed) => fetchRssFeed(parser, feed, 6))
+    );
+
+    // Interleave articles from each source so no single feed dominates
+    const bySource: any[][] = results.map((r) => (r.status === "fulfilled" ? r.value : []));
+    const articles: any[] = [];
+    const maxLen = Math.max(...bySource.map((a) => a.length));
+    for (let i = 0; i < maxLen; i++) {
+      for (const src of bySource) {
+        if (src[i]) articles.push(src[i]);
+      }
+    }
+
+    const data = GetNewsResponse.parse({ articles: articles.filter((a) => a.title) });
+    res.json(data);
+  } catch (err) {
+    console.error("Global news fetch error:", err);
+    res.json(GetNewsResponse.parse({ articles: [], error: "Unable to fetch global news" }));
   }
 });
 
