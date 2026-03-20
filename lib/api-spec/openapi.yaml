@@ -72,6 +72,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NewsResponse"
+  /singapore/commodities:
+    get:
+      operationId: getCommodities
+      tags: [singapore]
+      summary: Get commodity prices (Crude Oil, Gold, Silver)
+      responses:
+        "200":
+          description: Commodity prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommoditiesResponse"
   /singapore/forex:
     get:
       operationId: getForex
@@ -213,6 +225,36 @@ components:
         source:
           type: string
       required: [title, link, source]
+    CommoditiesResponse:
+      type: object
+      properties:
+        updatedAt:
+          type: string
+        commodities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Commodity"
+        error:
+          type: string
+      required: [commodities]
+    Commodity:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        price:
+          type: number
+        change:
+          type: number
+        changePct:
+          type: number
+        currency:
+          type: string
+      required: [symbol, name, unit, price]
     ForexResponse:
       type: object
       properties:

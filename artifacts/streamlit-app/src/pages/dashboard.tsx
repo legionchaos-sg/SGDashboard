@@ -10,6 +10,7 @@ import { TrafficPanel } from "@/components/panels/traffic-panel";
 import { NewsPanel } from "@/components/panels/news-panel";
 import { GlobalNewsPanel } from "@/components/panels/global-news-panel";
 import { ForexPanel } from "@/components/panels/forex-panel";
+import { CommoditiesPanel } from "@/components/panels/commodities-panel";
 
 const REFRESH_INTERVAL = 180;
 
@@ -113,10 +114,13 @@ export default function Dashboard() {
           animate="show"
         >
           <motion.div variants={item} className="lg:col-span-2">
+            <NewsPanel />
+          </motion.div>
+          <motion.div variants={item} className="lg:col-span-2">
             <GlobalNewsPanel />
           </motion.div>
           <motion.div variants={item} className="lg:col-span-2">
-            <NewsPanel />
+            <CommoditiesPanel />
           </motion.div>
           <motion.div variants={item}><MrtPanel /></motion.div>
           <motion.div variants={item}><WeatherPanel /></motion.div>

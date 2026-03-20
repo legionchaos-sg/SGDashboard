@@ -7,6 +7,8 @@
  */
 
 export * from "./areaForecast";
+export * from "./commoditiesResponse";
+export * from "./commodity";
 export * from "./forexRate";
 export * from "./forexResponse";
 export * from "./healthStatus";

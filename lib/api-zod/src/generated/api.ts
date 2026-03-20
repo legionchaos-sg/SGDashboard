@@ -87,6 +87,25 @@ export const GetNewsResponse = zod.object({
 });
 
 /**
+ * @summary Get commodity prices (Crude Oil, Gold, Silver)
+ */
+export const GetCommoditiesResponse = zod.object({
+  updatedAt: zod.string().optional(),
+  commodities: zod.array(
+    zod.object({
+      symbol: zod.string(),
+      name: zod.string(),
+      unit: zod.string(),
+      price: zod.number(),
+      change: zod.number().optional(),
+      changePct: zod.number().optional(),
+      currency: zod.string().optional(),
+    }),
+  ),
+  error: zod.string().optional(),
+});
+
+/**
  * @summary Get SGD forex rates
  */
 export const GetForexResponse = zod.object({

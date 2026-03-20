@@ -6,6 +6,7 @@ import {
   GetMrtStatusResponse,
   GetNewsResponse,
   GetForexResponse,
+  GetCommoditiesResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -277,6 +278,49 @@ router.get("/news", async (_req, res) => {
   } catch (err) {
     console.error("News fetch error:", err);
     res.json(GetNewsResponse.parse({ articles: [], error: "Unable to fetch news" }));
+  }
+});
+
+// ─── COMMODITIES ────────────────────────────────────────────────────────────
+const COMMODITIES_META = [
+  { symbol: "CL=F",  name: "WTI Crude Oil", unit: "per barrel",  currency: "USD", icon: "🛢️" },
+  { symbol: "BZ=F",  name: "Brent Crude",   unit: "per barrel",  currency: "USD", icon: "🛢️" },
+  { symbol: "GC=F",  name: "Gold",          unit: "per troy oz", currency: "USD", icon: "🥇" },
+  { symbol: "SI=F",  name: "Silver",        unit: "per troy oz", currency: "USD", icon: "🥈" },
+];
+
+router.get("/commodities", async (_req, res) => {
+  try {
+    const symbols = COMMODITIES_META.map(c => c.symbol).join(",");
+    const url = `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbols)}&fields=regularMarketPrice,regularMarketChange,regularMarketChangePercent,regularMarketTime`;
+    const resp = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; SGInfoMon/1.0)" },
+      signal: AbortSignal.timeout(8000),
+    });
+    const json = await resp.json() as any;
+    const quotes: any[] = json?.quoteResponse?.result ?? [];
+
+    const commodities = COMMODITIES_META.map((meta) => {
+      const q = quotes.find((r: any) => r.symbol === meta.symbol) ?? {};
+      return {
+        symbol: meta.symbol,
+        name: meta.name,
+        unit: meta.unit,
+        currency: meta.currency,
+        price: parseFloat((q.regularMarketPrice ?? 0).toFixed(2)),
+        change: parseFloat((q.regularMarketChange ?? 0).toFixed(2)),
+        changePct: parseFloat((q.regularMarketChangePercent ?? 0).toFixed(2)),
+      };
+    });
+
+    const data = GetCommoditiesResponse.parse({
+      updatedAt: new Date().toISOString(),
+      commodities,
+    });
+    res.json(data);
+  } catch (err) {
+    console.error("Commodities fetch error:", err);
+    res.json(GetCommoditiesResponse.parse({ commodities: [], error: "Unable to fetch commodity data" }));
   }
 });
 

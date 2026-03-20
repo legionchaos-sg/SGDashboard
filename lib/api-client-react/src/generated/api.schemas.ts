@@ -78,6 +78,22 @@ export interface NewsResponse {
   error?: string;
 }
 
+export interface Commodity {
+  symbol: string;
+  name: string;
+  unit: string;
+  price: number;
+  change?: number;
+  changePct?: number;
+  currency?: string;
+}
+
+export interface CommoditiesResponse {
+  updatedAt?: string;
+  commodities: Commodity[];
+  error?: string;
+}
+
 export interface ForexRate {
   code: string;
   name: string;

@@ -14,6 +14,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CommoditiesResponse,
   ForexResponse,
   HealthStatus,
   MrtStatusResponse,
@@ -388,6 +389,81 @@ export function useGetNews<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetNewsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get commodity prices (Crude Oil, Gold, Silver)
+ */
+export const getGetCommoditiesUrl = () => {
+  return `/api/singapore/commodities`;
+};
+
+export const getCommodities = async (
+  options?: RequestInit,
+): Promise<CommoditiesResponse> => {
+  return customFetch<CommoditiesResponse>(getGetCommoditiesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCommoditiesQueryKey = () => {
+  return [`/api/singapore/commodities`] as const;
+};
+
+export const getGetCommoditiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCommodities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCommodities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCommoditiesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommodities>>> = ({
+    signal,
+  }) => getCommodities({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCommodities>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCommoditiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCommodities>>
+>;
+export type GetCommoditiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get commodity prices (Crude Oil, Gold, Silver)
+ */
+
+export function useGetCommodities<
+  TData = Awaited<ReturnType<typeof getCommodities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCommodities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCommoditiesQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
