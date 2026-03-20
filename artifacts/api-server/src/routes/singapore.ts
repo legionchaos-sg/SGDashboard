@@ -240,6 +240,7 @@ const GLOBAL_RSS_FEEDS = [
   { url: "https://feeds.bloomberg.com/technology/news.rss", source: "Bloomberg Tech" },
   { url: "https://www.aljazeera.com/xml/rss/all.xml", source: "Al Jazeera" },
   { url: "https://feeds.skynews.com/feeds/rss/world.xml", source: "Sky News" },
+  { url: "http://rss.cnn.com/rss/edition.rss", source: "CNN" },
 ];
 
 router.get("/news", async (_req, res) => {
@@ -375,7 +376,7 @@ router.get("/global-news", async (_req, res) => {
   try {
     const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
     const results = await Promise.allSettled(
-      GLOBAL_RSS_FEEDS.map((feed) => fetchRssFeed(parser, feed, 6))
+      GLOBAL_RSS_FEEDS.map((feed) => fetchRssFeed(parser, feed, 10))
     );
 
     // Interleave articles from each source so no single feed dominates
