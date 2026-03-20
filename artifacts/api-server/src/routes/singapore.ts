@@ -201,7 +201,37 @@ const RSS_FEEDS = [
   { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", source: "CNA Singapore" },
   { url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", source: "CNA Business" },
   { url: "https://sg.news.yahoo.com/rss/", source: "Yahoo SG" },
+  { url: "https://www.zaobao.com.sg/rss/realtime.xml", source: "Lianhe Zaobao" },
 ];
+
+async function fetchShinMinArticles(limit = 8): Promise<any[]> {
+  try {
+    const resp = await fetch("https://www.shinmin.sg", { signal: AbortSignal.timeout(8000) });
+    const html = await resp.text();
+    // Extract the #latest-feed section
+    const feedStart = html.indexOf('id="latest-feed"');
+    if (feedStart === -1) return [];
+    const feedHtml = html.slice(feedStart, feedStart + 12000);
+    // Match <a href="..."><div class="title">...</div><span class="datestamp">...</span>
+    const itemRe = /<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>[\s\S]*?<div class="title">([^<]+)<\/div>\s*<span class="datestamp">([^<]+)<\/span>/g;
+    const articles: any[] = [];
+    let match;
+    while ((match = itemRe.exec(feedHtml)) !== null && articles.length < limit) {
+      const [, link, title, datestamp] = match;
+      if (!title.trim() || articles.some(a => a.link === link)) continue;
+      // Parse datestamp dd/MM/yyyy
+      let pubDate = "";
+      const parts = datestamp.trim().split("/");
+      if (parts.length === 3) {
+        pubDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`).toISOString();
+      }
+      articles.push({ title: title.trim(), link, description: "", pubDate, source: "Shin Min Daily News" });
+    }
+    return articles;
+  } catch {
+    return [];
+  }
+}
 
 const GLOBAL_RSS_FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },
@@ -217,7 +247,8 @@ router.get("/news", async (_req, res) => {
     const parser = new XMLParser({ ignoreAttributes: false });
     const articles: any[] = [];
 
-    for (const feed of RSS_FEEDS) {
+    // Fetch RSS feeds in parallel
+    await Promise.all(RSS_FEEDS.map(async (feed) => {
       try {
         const resp = await fetch(feed.url, { signal: AbortSignal.timeout(6000) });
         const xml = await resp.text();
@@ -227,14 +258,18 @@ router.get("/news", async (_req, res) => {
           title: String(item?.title ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").trim(),
           link: String(item?.link ?? "").trim(),
           description: String(item?.description ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]*>/g, "").trim().slice(0, 200),
-          pubDate: String(item?.pubDate ?? ""),
+          pubDate: String(item?.pubDate ?? item?.["dc:date"] ?? ""),
           source: feed.source,
         }));
         articles.push(...feedItems);
       } catch {
         // Skip failed feeds
       }
-    }
+    }));
+
+    // Fetch Shin Min via scraping
+    const shinMinArticles = await fetchShinMinArticles(8);
+    articles.push(...shinMinArticles);
 
     const data = GetNewsResponse.parse({ articles });
     res.json(data);
